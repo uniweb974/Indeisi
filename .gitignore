@@ -1,0 +1,15 @@
+node_modules/
+.env
+*.db
+*.db-wal
+*.db-shm
+public/uploads/
+.DS_Store
+Thumbs.db
+err.txt
+out.txt
+npm-debug.log*
+err.txt
+out.txt
+err_full.txt
+.claude/

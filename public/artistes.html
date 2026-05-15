@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Artistes – INDEISI</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="navbar-inner">
+    <a href="/" class="navbar-logo">INDEISI</a>
+    <div class="navbar-links">
+      <a href="/">Accueil</a>
+      <a href="/artistes" class="active">Artistes</a>
+      <a href="/evenements">Événements</a>
+      <a href="/booking">Booking</a>
+      <a href="/messages" style="position:relative">Messages <span class="badge unread-badge hidden" style="position:absolute;top:-4px;right:-8px;font-size:0.6rem"></span></a>
+    </div>
+    <div class="navbar-actions" id="nav-auth"></div>
+  </div>
+</nav>
+
+<div class="container">
+  <div class="page-header">
+    <h1>🎵 Artistes réunionnais</h1>
+    <p>Découvrez les talents émergents de l'île</p>
+  </div>
+
+  <!-- SEARCH + FILTERS -->
+  <div class="search-bar">
+    <input type="text" id="search-input" class="form-control" placeholder="Rechercher par nom, style…" oninput="debounceSearch()">
+    <button class="btn btn-primary" onclick="loadArtists()">🔍</button>
+  </div>
+
+  <div class="filters">
+    <div class="form-group">
+      <label class="form-label">Style musical</label>
+      <select id="filter-style" class="form-control" onchange="loadArtists()">
+        <option value="">Tous les styles</option>
+        <option>Maloya</option>
+        <option>Séga</option>
+        <option>Zouk</option>
+        <option>Rap Kréol</option>
+        <option>DJ</option>
+        <option>Reggae</option>
+        <option>Pop</option>
+        <option>Autre</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Ville</label>
+      <input type="text" id="filter-city" class="form-control" placeholder="Ex: Saint-Denis" oninput="debounceSearch()">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Trier par</label>
+      <select id="filter-sort" class="form-control" onchange="loadArtists()">
+        <option value="recent">Plus récents</option>
+        <option value="plays">Plus écoutés</option>
+        <option value="alpha">Alphabétique</option>
+      </select>
+    </div>
+  </div>
+
+  <div id="results-info" class="text-muted mb-2"></div>
+  <div class="artist-grid" id="artists-grid">
+    <div class="loader"><div class="spinner"></div></div>
+  </div>
+  <div id="pagination"></div>
+</div>
+
+<div id="mini-player">
+  <button class="play-btn" onclick="toggleMiniPlay()">⏸</button>
+  <div class="player-info">
+    <div class="player-title" id="mini-title">–</div>
+    <div class="progress-bar" style="margin-top:4px"><div class="progress-fill" id="mini-progress-fill"></div></div>
+  </div>
+  <button onclick="hideMiniPlayer()" style="background:none;border:none;color:var(--text-muted);font-size:1.2rem;padding:0.25rem">✕</button>
+</div>
+
+<nav class="bottom-nav">
+  <a href="/"><span class="nav-icon">🏠</span>Accueil</a>
+  <a href="/artistes" class="active"><span class="nav-icon">🎵</span>Artistes</a>
+  <a href="/evenements"><span class="nav-icon">📅</span>Événements</a>
+  <a href="/booking"><span class="nav-icon">📋</span>Booking</a>
+</nav>
+
+<script src="/js/api.js"></script>
+<script src="/js/main.js"></script>
+<script>
+let currentPage = 1;
+let searchTimer;
+
+function debounceSearch() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => { currentPage = 1; loadArtists(); }, 350);
+}
+
+async function loadArtists(page = currentPage) {
+  currentPage = page;
+  const grid = document.getElementById('artists-grid');
+  grid.innerHTML = '<div class="loader"><div class="spinner"></div></div>';
+
+  const params = {
+    page,
+    limit: 12,
+    sort: document.getElementById('filter-sort').value
+  };
+  const style = document.getElementById('filter-style').value;
+  const city = document.getElementById('filter-city').value;
+  const search = document.getElementById('search-input').value;
+  if (style) params.style = style;
+  if (city) params.city = city;
+  if (search) params.search = search;
+
+  try {
+    const data = await API.artists.list(params);
+    document.getElementById('results-info').textContent = `${data.total} artiste${data.total > 1 ? 's' : ''} trouvé${data.total > 1 ? 's' : ''}`;
+    grid.innerHTML = data.artists.length
+      ? data.artists.map(renderArtistCard).join('')
+      : '<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">🎵</div><p>Aucun artiste trouvé</p></div>';
+
+    document.getElementById('pagination').innerHTML = renderPagination(page, data.pages, 'loadArtists');
+  } catch (e) {
+    grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><p>Erreur de chargement</p></div>';
+  }
+}
+
+function toggleMiniPlay() {
+  if (APP.currentAudio) {
+    if (APP.currentAudio.paused) { APP.currentAudio.play(); document.querySelector('#mini-player .play-btn').textContent = '⏸'; }
+    else { APP.currentAudio.pause(); document.querySelector('#mini-player .play-btn').textContent = '▶'; }
+  }
+}
+
+document.addEventListener('DOMContentLoaded', loadArtists);
+</script>
+</body>
+</html>

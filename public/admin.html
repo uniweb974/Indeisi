@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Administration – INDEISI</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="navbar-inner">
+    <a href="/" class="navbar-logo">INDEISI</a>
+    <div class="navbar-links">
+      <a href="/">← Site</a>
+    </div>
+    <div class="navbar-actions">
+      <button onclick="logout()" class="btn btn-sm" style="background:rgba(255,255,255,0.08);color:#fff">Déconnexion</button>
+    </div>
+  </div>
+</nav>
+
+<div class="container" style="padding-top:1.5rem;padding-bottom:3rem">
+  <div id="loader" class="loader"><div class="spinner"></div></div>
+  <div id="content" class="hidden">
+
+    <div class="flex justify-between items-center mb-3" style="flex-wrap:wrap;gap:1rem">
+      <div>
+        <h1>🛡 Administration</h1>
+        <p class="text-muted" id="admin-role"></p>
+      </div>
+    </div>
+
+    <!-- STATS -->
+    <div class="dash-stats mb-3" style="grid-template-columns:repeat(3,1fr)">
+      <div class="dash-stat">
+        <div class="dash-stat-value" id="s-artists">–</div>
+        <div class="dash-stat-label">Artistes</div>
+      </div>
+      <div class="dash-stat">
+        <div class="dash-stat-value" id="s-organizers">–</div>
+        <div class="dash-stat-label">Organisateurs</div>
+      </div>
+      <div class="dash-stat">
+        <div class="dash-stat-value" id="s-bookings">–</div>
+        <div class="dash-stat-label">Bookings</div>
+      </div>
+      <div class="dash-stat">
+        <div class="dash-stat-value" id="s-events">–</div>
+        <div class="dash-stat-label">Événements</div>
+      </div>
+      <div class="dash-stat">
+        <div class="dash-stat-value" id="s-plays">–</div>
+        <div class="dash-stat-label">Écoutes</div>
+      </div>
+      <div class="dash-stat">
+        <div class="dash-stat-value" id="s-reports" style="color:#ffc107">–</div>
+        <div class="dash-stat-label">Signalements</div>
+      </div>
+    </div>
+
+    <!-- TABS -->
+    <div id="tabs-container">
+      <div class="tabs">
+        <button class="tab-btn" data-tab="tab-artists">Artistes</button>
+        <button class="tab-btn" data-tab="tab-organizers">Organisateurs</button>
+        <button class="tab-btn" data-tab="tab-events">Événements</button>
+        <button class="tab-btn" data-tab="tab-mods" id="tab-mods-btn">Modérateurs</button>
+        <button class="tab-btn" data-tab="tab-reports">Signalements</button>
+      </div>
+
+      <!-- ARTISTES -->
+      <div class="tab-panel" id="tab-artists">
+        <div class="flex gap-1 mb-2" style="flex-wrap:wrap">
+          <input type="text" id="search-artists" class="form-control" style="max-width:300px" placeholder="Rechercher…" oninput="loadAdminArtists()">
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Nom de scène</th><th>Email</th><th>Ville</th><th>Écoutes</th><th>Statut</th><th>Actions</th></tr></thead>
+            <tbody id="artists-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ORGANISATEURS -->
+      <div class="tab-panel" id="tab-organizers">
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Nom</th><th>Type</th><th>Email</th><th>Ville</th><th>Statut</th><th>Actions</th></tr></thead>
+            <tbody id="organizers-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ÉVÉNEMENTS -->
+      <div class="tab-panel" id="tab-events">
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Titre</th><th>Date</th><th>Organisateur</th><th>Ville</th><th>Actions</th></tr></thead>
+            <tbody id="events-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- MODÉRATEURS -->
+      <div class="tab-panel" id="tab-mods">
+        <div class="card mb-2" style="max-width:400px" id="create-mod-card">
+          <div class="card-body">
+            <h3 class="mb-2">Créer un modérateur</h3>
+            <form onsubmit="createMod(event)">
+              <div class="form-group">
+                <label class="form-label">Email</label>
+                <input type="email" id="mod-email" class="form-control" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Mot de passe</label>
+                <input type="password" id="mod-password" class="form-control" required minlength="6">
+              </div>
+              <button type="submit" class="btn btn-primary">Créer</button>
+            </form>
+          </div>
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Email</th><th>Créé le</th><th>Statut</th><th>Actions</th></tr></thead>
+            <tbody id="mods-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SIGNALEMENTS -->
+      <div class="tab-panel" id="tab-reports">
+        <div id="reports-list"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/js/api.js"></script>
+<script src="/js/main.js"></script>
+<script>
+let isAdmin = false;
+
+async function loadAdmin() {
+  try {
+    const { user } = await API.auth.me();
+    if (!['admin','moderator'].includes(user.role)) {
+      window.location.href = '/login?redirect=/admin';
+      return;
+    }
+    isAdmin = user.role === 'admin';
+    APP.user = user;
+    document.getElementById('admin-role').textContent = user.role === 'admin' ? '⭐ Super Admin' : '🛡 Modérateur';
+    if (!isAdmin) {
+      document.getElementById('tab-mods-btn').classList.add('hidden');
+      document.getElementById('create-mod-card').classList.add('hidden');
+    }
+    document.getElementById('loader').classList.add('hidden');
+    document.getElementById('content').classList.remove('hidden');
+    initTabs('#tabs-container');
+    loadStats();
+    loadAdminArtists();
+    loadAdminOrganizers();
+    loadAdminEvents();
+    if (isAdmin) loadMods();
+    loadReports();
+  } catch {
+    window.location.href = '/login?redirect=/admin';
+  }
+}
+
+async function loadStats() {
+  try {
+    const s = await API.admin.stats();
+    document.getElementById('s-artists').textContent = s.artists;
+    document.getElementById('s-organizers').textContent = s.organizers;
+    document.getElementById('s-bookings').textContent = s.bookings;
+    document.getElementById('s-events').textContent = s.events;
+    document.getElementById('s-plays').textContent = s.total_plays;
+    document.getElementById('s-reports').textContent = s.pending_reports;
+  } catch {}
+}
+
+async function loadAdminArtists() {
+  const search = document.getElementById('search-artists')?.value || '';
+  try {
+    const { artists } = await API.admin.artists({ search });
+    const tbody = document.getElementById('artists-tbody');
+    tbody.innerHTML = artists.map(a => `
+      <tr>
+        <td><a href="/artiste/${a.id}" target="_blank" style="color:var(--color-accent)">${escHtml(a.stage_name)}</a></td>
+        <td style="color:var(--text-muted)">${escHtml(a.email)}</td>
+        <td>${escHtml(a.city || '–')}</td>
+        <td>${a.play_count || 0}</td>
+        <td><span class="pill ${a.active ? 'pill-secondary' : 'pill-pending'}">${a.active ? 'Actif' : 'Suspendu'}</span></td>
+        <td>
+          <div class="flex gap-1">
+            <button onclick="toggleUser(${a.user_id})" class="btn btn-outline btn-sm">${a.active ? '⏸' : '▶'}</button>
+            ${isAdmin ? `<button onclick="deleteUser(${a.user_id},'${escHtml(a.stage_name).replace(/'/g,"\\'")}','artiste')" class="btn btn-danger btn-sm">✕</button>` : ''}
+          </div>
+        </td>
+      </tr>
+    `).join('') || '<tr><td colspan="6" class="text-muted">Aucun artiste</td></tr>';
+  } catch {}
+}
+
+async function loadAdminOrganizers() {
+  try {
+    const orgs = await API.admin.organizers();
+    const tbody = document.getElementById('organizers-tbody');
+    tbody.innerHTML = orgs.map(o => `
+      <tr>
+        <td style="font-weight:500">${escHtml(o.name)}</td>
+        <td>${escHtml(o.type)}</td>
+        <td style="color:var(--text-muted)">${escHtml(o.email)}</td>
+        <td>${escHtml(o.city || '–')}</td>
+        <td><span class="pill ${o.active ? 'pill-secondary' : 'pill-pending'}">${o.active ? 'Actif' : 'Suspendu'}</span></td>
+        <td>
+          <div class="flex gap-1">
+            <button onclick="toggleUser(${o.user_id})" class="btn btn-outline btn-sm">${o.active ? '⏸' : '▶'}</button>
+            ${isAdmin ? `<button onclick="deleteUser(${o.user_id},'${escHtml(o.name).replace(/'/g,"\\'")}','organisateur')" class="btn btn-danger btn-sm">✕</button>` : ''}
+          </div>
+        </td>
+      </tr>
+    `).join('') || '<tr><td colspan="6" class="text-muted">Aucun organisateur</td></tr>';
+  } catch {}
+}
+
+async function loadAdminEvents() {
+  try {
+    const events = await API.admin.events();
+    const tbody = document.getElementById('events-tbody');
+    tbody.innerHTML = events.map(ev => {
+      const d = new Date(ev.date).toLocaleDateString('fr-FR');
+      return `<tr>
+        <td style="font-weight:500">${escHtml(ev.title)}</td>
+        <td>${d}</td>
+        <td>${escHtml(ev.org_name || '–')}</td>
+        <td>${escHtml(ev.city || '–')}</td>
+        <td><button onclick="deleteAdminEvent(${ev.id})" class="btn btn-danger btn-sm">✕ Supprimer</button></td>
+      </tr>`;
+    }).join('') || '<tr><td colspan="5" class="text-muted">Aucun événement</td></tr>';
+  } catch {}
+}
+
+async function loadMods() {
+  try {
+    const mods = await API.admin.moderators();
+    document.getElementById('mods-tbody').innerHTML = mods.map(m => `
+      <tr>
+        <td>${escHtml(m.email)}</td>
+        <td class="text-muted">${new Date(m.created_at).toLocaleDateString('fr-FR')}</td>
+        <td><span class="pill ${m.active ? 'pill-secondary' : 'pill-pending'}">${m.active ? 'Actif' : 'Suspendu'}</span></td>
+        <td><button onclick="deleteMod(${m.id})" class="btn btn-danger btn-sm">✕ Supprimer</button></td>
+      </tr>
+    `).join('') || '<tr><td colspan="4" class="text-muted">Aucun modérateur</td></tr>';
+  } catch {}
+}
+
+async function loadReports() {
+  try {
+    const reports = await API.admin.reports();
+    const list = document.getElementById('reports-list');
+    if (!reports.length) { list.innerHTML = '<div class="empty-state"><div class="empty-icon">✅</div><p>Aucun signalement en attente</p></div>'; return; }
+    list.innerHTML = reports.map(r => `
+      <div class="card mb-2">
+        <div class="card-body flex justify-between items-center" style="flex-wrap:wrap;gap:0.75rem">
+          <div>
+            <div><strong>${r.target_type}</strong> #${r.target_id}</div>
+            <div class="text-muted" style="font-size:0.85rem">${escHtml(r.reason || 'Sans motif')}</div>
+            <div class="text-muted" style="font-size:0.78rem">${new Date(r.created_at).toLocaleDateString('fr-FR')}</div>
+          </div>
+          <div class="flex gap-1">
+            <span class="pill ${r.status === 'pending' ? 'pill-pending' : 'pill-secondary'}">${r.status}</span>
+            ${r.status === 'pending' ? `<button onclick="resolveReport(${r.id},'resolved')" class="btn btn-secondary btn-sm">Traité</button>
+            <button onclick="resolveReport(${r.id},'dismissed')" class="btn btn-outline btn-sm">Ignorer</button>` : ''}
+          </div>
+        </div>
+      </div>
+    `).join('');
+  } catch {}
+}
+
+async function toggleUser(id) {
+  try {
+    const { active } = await API.admin.toggleUser(id);
+    showToast(active ? 'Compte réactivé' : 'Compte suspendu');
+    loadAdminArtists(); loadAdminOrganizers();
+  } catch (err) { showToast(err.message, 'error'); }
+}
+
+async function deleteUser(id, name, type) {
+  if (!confirm(`Supprimer définitivement le compte ${type} "${name}" ?`)) return;
+  try {
+    await API.admin.deleteUser(id);
+    showToast('Compte supprimé');
+    loadAdminArtists(); loadAdminOrganizers(); loadStats();
+  } catch (err) { showToast(err.message, 'error'); }
+}
+
+async function deleteAdminEvent(id) {
+  if (!confirm('Supprimer cet événement ?')) return;
+  try {
+    await API.admin.deleteEvent(id);
+    showToast('Événement supprimé');
+    loadAdminEvents(); loadStats();
+  } catch (err) { showToast(err.message, 'error'); }
+}
+
+async function createMod(e) {
+  e.preventDefault();
+  const btn = e.target.querySelector('button[type=submit]');
+  btn.disabled = true;
+  try {
+    await API.admin.createMod({ email: document.getElementById('mod-email').value, password: document.getElementById('mod-password').value });
+    showToast('Modérateur créé !');
+    e.target.reset();
+    loadMods();
+  } catch (err) { showToast(err.message, 'error'); }
+  btn.disabled = false;
+}
+
+async function deleteMod(id) {
+  if (!confirm('Supprimer ce modérateur ?')) return;
+  try { await API.admin.deleteMod(id); showToast('Modérateur supprimé'); loadMods(); }
+  catch (err) { showToast(err.message, 'error'); }
+}
+
+async function resolveReport(id, status) {
+  try { await API.admin.resolveReport(id, status); showToast('Signalement mis à jour'); loadReports(); loadStats(); }
+  catch (err) { showToast(err.message, 'error'); }
+}
+
+document.addEventListener('DOMContentLoaded', loadAdmin);
+</script>
+</body>
+</html>

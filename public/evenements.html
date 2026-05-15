@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Événements – INDEISI</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="navbar-inner">
+    <a href="/" class="navbar-logo">INDEISI</a>
+    <div class="navbar-links">
+      <a href="/">Accueil</a>
+      <a href="/artistes">Artistes</a>
+      <a href="/evenements" class="active">Événements</a>
+      <a href="/booking">Booking</a>
+      <a href="/messages" style="position:relative">Messages <span class="badge unread-badge hidden" style="position:absolute;top:-4px;right:-8px;font-size:0.6rem"></span></a>
+    </div>
+    <div class="navbar-actions" id="nav-auth"></div>
+  </div>
+</nav>
+
+<div class="container">
+  <div class="page-header">
+    <div class="flex justify-between items-center" style="flex-wrap:wrap;gap:1rem">
+      <div>
+        <h1>📅 Événements à venir</h1>
+        <p>Concerts, festivals et soirées à La Réunion</p>
+      </div>
+      <div id="create-event-btn-wrap" class="hidden">
+        <button class="btn btn-primary" onclick="openModal('event-modal')">+ Créer un événement</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="filters">
+    <div class="form-group">
+      <label class="form-label">Ville</label>
+      <input type="text" id="filter-city" class="form-control" placeholder="Ex: Saint-Denis" oninput="debounceSearch()">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Type</label>
+      <select id="filter-type" class="form-control" onchange="loadEvents()">
+        <option value="">Tous</option>
+        <option>Concert</option>
+        <option>Festival</option>
+        <option>Soirée</option>
+        <option>Bal</option>
+        <option>Autre</option>
+      </select>
+    </div>
+  </div>
+
+  <div id="results-info" class="text-muted mb-2"></div>
+  <div id="events-grid" class="grid-3">
+    <div class="loader" style="grid-column:1/-1"><div class="spinner"></div></div>
+  </div>
+  <div id="pagination"></div>
+</div>
+
+<!-- CREATE EVENT MODAL -->
+<div class="modal-overlay hidden" id="event-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Créer un événement</h3>
+      <button class="modal-close" onclick="closeModal('event-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <form onsubmit="submitEvent(event)">
+        <div class="form-group">
+          <label class="form-label">Titre *</label>
+          <input type="text" id="ev-title" class="form-control" required placeholder="Nom de l'événement">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Date *</label>
+          <input type="datetime-local" id="ev-date" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Lieu</label>
+          <input type="text" id="ev-location" class="form-control" placeholder="Salle, scène…">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Ville</label>
+          <input type="text" id="ev-city" class="form-control" placeholder="Saint-Denis, Saint-Pierre…">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Type</label>
+          <select id="ev-type" class="form-control">
+            <option value="">Choisir…</option>
+            <option>Concert</option>
+            <option>Festival</option>
+            <option>Soirée</option>
+            <option>Bal</option>
+            <option>Autre</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <textarea id="ev-desc" class="form-control" rows="3" placeholder="Décrivez l'événement…"></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Publier l'événement</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<nav class="bottom-nav">
+  <a href="/"><span class="nav-icon">🏠</span>Accueil</a>
+  <a href="/artistes"><span class="nav-icon">🎵</span>Artistes</a>
+  <a href="/evenements" class="active"><span class="nav-icon">📅</span>Événements</a>
+  <a href="/booking"><span class="nav-icon">📋</span>Booking</a>
+</nav>
+
+<script src="/js/api.js"></script>
+<script src="/js/main.js"></script>
+<script>
+let currentPage = 1;
+let searchTimer;
+
+function debounceSearch() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => { currentPage = 1; loadEvents(); }, 350);
+}
+
+async function loadEvents(page = currentPage) {
+  currentPage = page;
+  const grid = document.getElementById('events-grid');
+  grid.innerHTML = '<div class="loader" style="grid-column:1/-1"><div class="spinner"></div></div>';
+
+  const params = { page, limit: 12 };
+  const city = document.getElementById('filter-city').value;
+  const type = document.getElementById('filter-type').value;
+  if (city) params.city = city;
+  if (type) params.type = type;
+
+  try {
+    const data = await API.events.list(params);
+    document.getElementById('results-info').textContent = `${data.total} événement${data.total > 1 ? 's' : ''} à venir`;
+
+    if (!data.events.length) {
+      grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">📅</div><p>Aucun événement prévu</p></div>';
+      return;
+    }
+
+    grid.innerHTML = data.events.map(ev => {
+      const date = new Date(ev.date).toLocaleDateString('fr-FR', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+      const artists = ev.artists || [];
+      return `<div class="card event-card">
+        <div class="card-body">
+          <div class="event-date">📅 ${date}</div>
+          <div class="event-title">${escHtml(ev.title)}</div>
+          <div class="event-location mt-1">📍 ${escHtml(ev.location || '')} ${escHtml(ev.city || '')}</div>
+          ${ev.org_name ? `<div class="text-muted mt-1" style="font-size:0.82rem">par ${escHtml(ev.org_name)}</div>` : ''}
+          ${ev.type ? `<div class="mt-1"><span class="pill pill-accent">${escHtml(ev.type)}</span></div>` : ''}
+          ${artists.length ? `<div class="pills mt-2">${artists.map(a => `<a href="/artiste/${a.id}" class="pill pill-primary" style="cursor:pointer">${escHtml(a.stage_name)}</a>`).join('')}</div>` : ''}
+          ${ev.description ? `<p class="mt-2" style="font-size:0.85rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${escHtml(ev.description)}</p>` : ''}
+        </div>
+      </div>`;
+    }).join('');
+
+    document.getElementById('pagination').innerHTML = renderPagination(page, data.pages, 'loadEvents');
+  } catch {
+    grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><p>Erreur de chargement</p></div>';
+  }
+}
+
+async function submitEvent(e) {
+  e.preventDefault();
+  const btn = e.target.querySelector('button[type=submit]');
+  btn.disabled = true;
+  try {
+    await API.events.create({
+      title: document.getElementById('ev-title').value,
+      date: document.getElementById('ev-date').value,
+      location: document.getElementById('ev-location').value,
+      city: document.getElementById('ev-city').value,
+      type: document.getElementById('ev-type').value,
+      description: document.getElementById('ev-desc').value
+    });
+    closeModal('event-modal');
+    showToast('Événement publié !');
+    loadEvents();
+  } catch (err) {
+    showToast(err.message, 'error');
+    btn.disabled = false;
+  }
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+  await loadUser();
+  if (APP.user?.role === 'organizer' || APP.user?.role === 'admin') {
+    document.getElementById('create-event-btn-wrap').classList.remove('hidden');
+  }
+  loadEvents();
+});
+</script>
+</body>
+</html>

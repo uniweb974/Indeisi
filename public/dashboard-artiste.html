@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mon espace artiste – INDEISI</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="navbar-inner">
+    <a href="/" class="navbar-logo">INDEISI</a>
+    <div class="navbar-links">
+      <a href="/">Accueil</a>
+      <a href="/artistes">Artistes</a>
+      <a href="/evenements">Événements</a>
+      <a href="/messages" style="position:relative">Messages <span class="badge unread-badge hidden" style="position:absolute;top:-4px;right:-8px;font-size:0.6rem"></span></a>
+    </div>
+    <div class="navbar-actions" id="nav-auth"></div>
+  </div>
+</nav>
+
+<div class="container" style="padding-top:1.5rem;padding-bottom:3rem">
+  <div id="loader" class="loader"><div class="spinner"></div></div>
+  <div id="content" class="hidden">
+
+    <div class="flex justify-between items-center mb-3" style="flex-wrap:wrap;gap:1rem">
+      <div>
+        <h1 id="dash-name">Mon espace</h1>
+        <p class="text-muted" id="dash-city"></p>
+      </div>
+      <div class="flex gap-1">
+        <a id="public-link" href="#" class="btn btn-outline btn-sm" target="_blank">👁 Voir mon profil</a>
+        <button onclick="logout()" class="btn btn-sm" style="background:rgba(255,255,255,0.08);color:#fff">Déconnexion</button>
+      </div>
+    </div>
+
+    <!-- STATS -->
+    <div class="dash-stats mb-3">
+      <div class="dash-stat">
+        <div class="dash-stat-value" id="stat-plays">0</div>
+        <div class="dash-stat-label">Écoutes</div>
+      </div>
+      <div class="dash-stat">
+        <div class="dash-stat-value" id="stat-likes">0</div>
+        <div class="dash-stat-label">Likes</div>
+      </div>
+      <div class="dash-stat">
+        <div class="dash-stat-value" id="stat-bookings">0</div>
+        <div class="dash-stat-label">Demandes</div>
+      </div>
+      <div class="dash-stat">
+        <div class="dash-stat-value" id="stat-unread">0</div>
+        <div class="dash-stat-label">Non lus</div>
+      </div>
+    </div>
+
+    <!-- TABS -->
+    <div id="tabs-container">
+      <div class="tabs">
+        <button class="tab-btn" data-tab="tab-profile">Mon profil</button>
+        <button class="tab-btn" data-tab="tab-sounds">Mes sons</button>
+        <button class="tab-btn" data-tab="tab-bookings">Bookings</button>
+        <button class="tab-btn" data-tab="tab-concerts">Concerts</button>
+      </div>
+
+      <!-- TAB PROFIL -->
+      <div class="tab-panel" id="tab-profile">
+        <div style="display:grid;gap:1.5rem" class="profile-edit-layout">
+          <!-- Photo -->
+          <div class="card">
+            <div class="card-body text-center">
+              <div id="photo-preview" style="width:100px;height:100px;border-radius:50%;margin:0 auto 1rem;background:var(--bg-elevated);display:flex;align-items:center;justify-content:center;font-size:2.5rem;overflow:hidden;border:3px solid var(--color-primary)">🎵</div>
+              <label class="btn btn-outline btn-sm" style="cursor:pointer">
+                Changer la photo
+                <input type="file" accept="image/*" class="hidden" onchange="uploadPhoto(this)">
+              </label>
+            </div>
+          </div>
+
+          <!-- Infos -->
+          <div class="card">
+            <div class="card-body">
+              <h3 class="mb-2">Informations</h3>
+              <form onsubmit="saveProfile(event)">
+                <div class="form-group">
+                  <label class="form-label">Nom de scène *</label>
+                  <input type="text" id="p-stage-name" class="form-control" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Bio</label>
+                  <textarea id="p-bio" class="form-control" rows="4" placeholder="Parlez de votre parcours, votre musique…"></textarea>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Ville à La Réunion</label>
+                  <input type="text" id="p-city" class="form-control" placeholder="Ex: Saint-Denis">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Styles musicaux</label>
+                  <div class="checkbox-group">
+                    ${['Maloya','Séga','Zouk','Rap Kréol','DJ','Reggae','Pop','Autre'].map(s =>
+                      `<label class="checkbox-item"><input type="checkbox" name="style" value="${s}"> ${s}</label>`
+                    ).join('')}
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Tarif indicatif</label>
+                  <input type="text" id="p-rate" class="form-control" placeholder="Ex: À partir de 300€, Sur devis…">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Disponibilités</label>
+                  <textarea id="p-availability" class="form-control" rows="2" placeholder="Ex: Disponible les week-ends, Contacter pour les dates…"></textarea>
+                </div>
+                <h4 class="mb-2 mt-2">Réseaux sociaux</h4>
+                <div class="form-group">
+                  <label class="form-label">YouTube</label>
+                  <input type="url" id="p-youtube" class="form-control" placeholder="https://youtube.com/@…">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">SoundCloud</label>
+                  <input type="url" id="p-soundcloud" class="form-control" placeholder="https://soundcloud.com/…">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Instagram</label>
+                  <input type="url" id="p-instagram" class="form-control" placeholder="https://instagram.com/…">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Facebook</label>
+                  <input type="url" id="p-facebook" class="form-control" placeholder="https://facebook.com/…">
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Enregistrer le profil</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB SONS -->
+      <div class="tab-panel" id="tab-sounds">
+        <div class="card mb-2">
+          <div class="card-body">
+            <h3 class="mb-2">Uploader un son <span class="text-muted" style="font-size:0.82rem">(max 3, mp3/wav, 10Mo)</span></h3>
+            <div id="upload-area">
+              <div class="form-group">
+                <label class="form-label">Titre du son</label>
+                <input type="text" id="sound-title" class="form-control" placeholder="Nom du morceau">
+              </div>
+              <label class="btn btn-outline" style="cursor:pointer;display:inline-flex;align-items:center;gap:0.5rem">
+                🎵 Choisir un fichier audio
+                <input type="file" accept="audio/mpeg,audio/wav" class="hidden" onchange="uploadSound(this)">
+              </label>
+              <div id="upload-progress" class="mt-1 text-muted hidden">Upload en cours…</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="sounds-list"></div>
+      </div>
+
+      <!-- TAB BOOKINGS -->
+      <div class="tab-panel" id="tab-bookings">
+        <div id="bookings-list"></div>
+      </div>
+
+      <!-- TAB CONCERTS -->
+      <div class="tab-panel" id="tab-concerts">
+        <div class="card mb-2">
+          <div class="card-body">
+            <h3 class="mb-2">Ajouter un concert</h3>
+            <form onsubmit="addConcert(event)">
+              <div class="grid-2">
+                <div class="form-group">
+                  <label class="form-label">Titre *</label>
+                  <input type="text" id="c-title" class="form-control" required placeholder="Nom de l'événement">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Date *</label>
+                  <input type="date" id="c-date" class="form-control" required>
+                </div>
+              </div>
+              <div class="grid-2">
+                <div class="form-group">
+                  <label class="form-label">Lieu</label>
+                  <input type="text" id="c-location" class="form-control" placeholder="Salle, scène…">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Ville</label>
+                  <input type="text" id="c-city" class="form-control" placeholder="Saint-Denis…">
+                </div>
+              </div>
+              <button type="submit" class="btn btn-secondary">Ajouter</button>
+            </form>
+          </div>
+        </div>
+        <div id="concerts-list"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="mini-player">
+  <button class="play-btn" onclick="toggleMiniPlay()">⏸</button>
+  <div class="player-info">
+    <div class="player-title" id="mini-title">–</div>
+    <div class="progress-bar" style="margin-top:4px"><div class="progress-fill" id="mini-progress-fill"></div></div>
+  </div>
+  <button onclick="hideMiniPlayer()" style="background:none;border:none;color:var(--text-muted);font-size:1.2rem;padding:0.25rem">✕</button>
+</div>
+
+<nav class="bottom-nav">
+  <a href="/"><span class="nav-icon">🏠</span>Accueil</a>
+  <a href="/artistes"><span class="nav-icon">🎵</span>Artistes</a>
+  <a href="/evenements"><span class="nav-icon">📅</span>Événements</a>
+  <a href="/messages"><span class="nav-icon">💬</span>Messages</a>
+</nav>
+
+<script src="/js/api.js"></script>
+<script src="/js/main.js"></script>
+<script>
+let dashData = null;
+
+async function loadDashboard() {
+  try {
+    dashData = await API.artists.dashboard();
+    renderDashboard(dashData);
+    document.getElementById('loader').classList.add('hidden');
+    document.getElementById('content').classList.remove('hidden');
+    initTabs('#tabs-container');
+  } catch (err) {
+    if (err.message.includes('Non authentifié') || err.message.includes('Accès refusé')) {
+      window.location.href = '/login?redirect=/dashboard/artiste';
+    } else {
+      document.getElementById('loader').innerHTML = '<p class="empty-state">Erreur de chargement</p>';
+    }
+  }
+}
+
+function renderDashboard(data) {
+  const a = data.artist;
+  document.title = `${a.stage_name} – Mon espace INDEISI`;
+  document.getElementById('dash-name').textContent = a.stage_name;
+  document.getElementById('dash-city').textContent = a.city ? `📍 ${a.city}` : '';
+  document.getElementById('public-link').href = `/artiste/${a.id}`;
+  document.getElementById('stat-plays').textContent = a.play_count || 0;
+  document.getElementById('stat-likes').textContent = a.like_count || 0;
+  document.getElementById('stat-bookings').textContent = data.bookings.length;
+  document.getElementById('stat-unread').textContent = data.unread_messages;
+
+  if (a.photo_path) {
+    document.getElementById('photo-preview').innerHTML = `<img src="${a.photo_path}" style="width:100%;height:100%;object-fit:cover">`;
+  }
+
+  // Remplir le formulaire
+  document.getElementById('p-stage-name').value = a.stage_name || '';
+  document.getElementById('p-bio').value = a.bio || '';
+  document.getElementById('p-city').value = a.city || '';
+  document.getElementById('p-rate').value = a.rate || '';
+  document.getElementById('p-availability').value = a.availability_text || '';
+  document.getElementById('p-youtube').value = a.youtube_url || '';
+  document.getElementById('p-soundcloud').value = a.soundcloud_url || '';
+  document.getElementById('p-instagram').value = a.instagram_url || '';
+  document.getElementById('p-facebook').value = a.facebook_url || '';
+
+  const styles = Array.isArray(a.styles) ? a.styles : [];
+  document.querySelectorAll('input[name=style]').forEach(cb => {
+    cb.checked = styles.includes(cb.value);
+  });
+
+  renderSounds(data.sounds);
+  renderBookings(data.bookings);
+  renderConcerts(data.concerts);
+}
+
+function renderSounds(sounds) {
+  const list = document.getElementById('sounds-list');
+  if (!sounds.length) {
+    list.innerHTML = '<div class="empty-state"><div class="empty-icon">🎵</div><p>Aucun son uploadé</p></div>';
+    return;
+  }
+  list.innerHTML = sounds.map(s => `
+    <div class="card mb-1">
+      <div class="card-body">
+        ${renderAudioPlayer(s)}
+        <div class="flex justify-between items-center mt-1">
+          <span class="text-muted" style="font-size:0.78rem">▶ ${s.play_count} écoutes</span>
+          <button onclick="deleteSound(${s.id})" class="btn btn-danger btn-sm">Supprimer</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderBookings(bookings) {
+  const list = document.getElementById('bookings-list');
+  if (!bookings.length) {
+    list.innerHTML = '<div class="empty-state"><div class="empty-icon">📋</div><p>Aucune demande de booking</p></div>';
+    return;
+  }
+  const labels = { pending:'En attente', accepted:'Accepté', refused:'Refusé', done:'Terminé' };
+  list.innerHTML = bookings.map(b => {
+    const date = b.event_date ? new Date(b.event_date).toLocaleDateString('fr-FR') : 'Date non précisée';
+    return `<div class="card booking-card ${b.status} mb-2">
+      <div class="card-body">
+        <div class="flex justify-between items-center mb-1">
+          <div style="font-weight:500">${escHtml(b.org_name)}</div>
+          <span class="pill pill-${b.status}">${labels[b.status]}</span>
+        </div>
+        <div class="text-muted mb-1" style="font-size:0.82rem">
+          📅 ${date} · 📍 ${escHtml(b.location || 'Non précisé')}
+          ${b.budget ? ` · 💰 ${escHtml(b.budget)}` : ''}
+        </div>
+        ${b.message ? `<p style="font-size:0.85rem;color:var(--text-secondary);margin-bottom:0.75rem">${escHtml(b.message)}</p>` : ''}
+        <div class="flex gap-1" style="flex-wrap:wrap">
+          ${b.status === 'pending' ? `
+            <button onclick="setBookingStatus(${b.id},'accepted')" class="btn btn-secondary btn-sm">✓ Accepter</button>
+            <button onclick="setBookingStatus(${b.id},'refused')" class="btn btn-danger btn-sm">✕ Refuser</button>
+          ` : ''}
+          <a href="/messages?booking=${b.id}" class="btn btn-outline btn-sm">💬 Messages</a>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderConcerts(concerts) {
+  const list = document.getElementById('concerts-list');
+  if (!concerts.length) {
+    list.innerHTML = '<div class="empty-state"><p>Aucun concert dans l\'agenda</p></div>';
+    return;
+  }
+  list.innerHTML = concerts.map(c => {
+    const d = new Date(c.date).toLocaleDateString('fr-FR', { day:'numeric', month:'long', year:'numeric' });
+    return `<div class="card mb-1">
+      <div class="card-body flex justify-between items-center">
+        <div>
+          <div style="font-weight:500">${escHtml(c.title)}</div>
+          <div class="text-muted" style="font-size:0.82rem">📅 ${d} · 📍 ${escHtml(c.location || c.city || '')}</div>
+        </div>
+        <button onclick="deleteConcert(${c.id})" class="btn btn-danger btn-sm">✕</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function saveProfile(e) {
+  e.preventDefault();
+  const btn = e.target.querySelector('button[type=submit]');
+  btn.disabled = true;
+  const styles = [...document.querySelectorAll('input[name=style]:checked')].map(cb => cb.value);
+  try {
+    await API.artists.updateProfile({
+      stage_name: document.getElementById('p-stage-name').value,
+      bio: document.getElementById('p-bio').value,
+      city: document.getElementById('p-city').value,
+      styles,
+      rate: document.getElementById('p-rate').value,
+      availability_text: document.getElementById('p-availability').value,
+      youtube_url: document.getElementById('p-youtube').value,
+      soundcloud_url: document.getElementById('p-soundcloud').value,
+      instagram_url: document.getElementById('p-instagram').value,
+      facebook_url: document.getElementById('p-facebook').value
+    });
+    showToast('Profil enregistré !');
+  } catch (err) { showToast(err.message, 'error'); }
+  btn.disabled = false;
+}
+
+async function uploadPhoto(input) {
+  if (!input.files[0]) return;
+  const fd = new FormData();
+  fd.append('photo', input.files[0]);
+  try {
+    const { file_path } = await API.upload.photo(fd);
+    document.getElementById('photo-preview').innerHTML = `<img src="${file_path}" style="width:100%;height:100%;object-fit:cover">`;
+    showToast('Photo mise à jour !');
+  } catch (err) { showToast(err.message, 'error'); }
+}
+
+async function uploadSound(input) {
+  if (!input.files[0]) return;
+  const prog = document.getElementById('upload-progress');
+  prog.classList.remove('hidden');
+  const fd = new FormData();
+  fd.append('sound', input.files[0]);
+  fd.append('title', document.getElementById('sound-title').value || input.files[0].name.replace(/\.[^.]+$/, ''));
+  try {
+    await API.upload.sound(fd);
+    showToast('Son uploadé !');
+    document.getElementById('sound-title').value = '';
+    const data = await API.artists.dashboard();
+    renderSounds(data.sounds);
+  } catch (err) { showToast(err.message, 'error'); }
+  prog.classList.add('hidden');
+  input.value = '';
+}
+
+async function deleteSound(id) {
+  if (!confirm('Supprimer ce son ?')) return;
+  try {
+    await API.upload.deleteSound(id);
+    showToast('Son supprimé');
+    const data = await API.artists.dashboard();
+    renderSounds(data.sounds);
+  } catch (err) { showToast(err.message, 'error'); }
+}
+
+async function setBookingStatus(id, status) {
+  try {
+    await API.bookings.setStatus(id, status);
+    showToast(status === 'accepted' ? 'Booking accepté !' : 'Booking refusé');
+    const data = await API.artists.dashboard();
+    renderBookings(data.bookings);
+  } catch (err) { showToast(err.message, 'error'); }
+}
+
+async function addConcert(e) {
+  e.preventDefault();
+  const btn = e.target.querySelector('button[type=submit]');
+  btn.disabled = true;
+  try {
+    await API.artists.addConcert({
+      title: document.getElementById('c-title').value,
+      date: document.getElementById('c-date').value,
+      location: document.getElementById('c-location').value,
+      city: document.getElementById('c-city').value
+    });
+    showToast('Concert ajouté !');
+    e.target.reset();
+    const data = await API.artists.dashboard();
+    renderConcerts(data.concerts);
+  } catch (err) { showToast(err.message, 'error'); }
+  btn.disabled = false;
+}
+
+async function deleteConcert(id) {
+  try {
+    await API.artists.deleteConcert(id);
+    showToast('Concert supprimé');
+    const data = await API.artists.dashboard();
+    renderConcerts(data.concerts);
+  } catch (err) { showToast(err.message, 'error'); }
+}
+
+function toggleMiniPlay() {
+  if (APP.currentAudio) {
+    if (APP.currentAudio.paused) { APP.currentAudio.play(); document.querySelector('#mini-player .play-btn').textContent = '⏸'; }
+    else { APP.currentAudio.pause(); document.querySelector('#mini-player .play-btn').textContent = '▶'; }
+  }
+}
+
+const s = document.createElement('style');
+s.textContent = '@media (min-width: 768px) { .profile-edit-layout { grid-template-columns: 200px 1fr; } }';
+document.head.appendChild(s);
+
+document.addEventListener('DOMContentLoaded', loadDashboard);
+</script>
+</body>
+</html>

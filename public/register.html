@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inscription – INDEISI</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body style="padding:2rem 1rem">
+
+<div style="width:100%;max-width:500px;margin:0 auto">
+  <div class="text-center mb-3">
+    <a href="/" class="navbar-logo" style="font-size:2rem;font-weight:700;background:linear-gradient(135deg,#0BBBBB,#5D288F);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;display:inline-block">INDEISI</a>
+    <p class="text-muted mt-1">Créez votre compte</p>
+  </div>
+
+  <!-- ROLE SELECTOR -->
+  <div id="role-step">
+    <div class="card mb-2" style="cursor:pointer;border-color:transparent;transition:border-color 0.2s" id="card-artist" onclick="selectRole('artist')">
+      <div class="card-body flex gap-2 items-center">
+        <div style="font-size:2.5rem">🎵</div>
+        <div>
+          <div style="font-weight:600;font-size:1.05rem">Je suis artiste</div>
+          <div class="text-muted" style="font-size:0.85rem">Créez votre profil, uploadez vos sons, gérez vos bookings</div>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="cursor:pointer;border-color:transparent;transition:border-color 0.2s" id="card-organizer" onclick="selectRole('organizer')">
+      <div class="card-body flex gap-2 items-center">
+        <div style="font-size:2.5rem">🎪</div>
+        <div>
+          <div style="font-weight:600;font-size:1.05rem">Je suis organisateur</div>
+          <div class="text-muted" style="font-size:0.85rem">Trouvez des artistes, gérez vos événements, booking simplifié</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ARTIST FORM -->
+  <div class="card hidden" id="artist-form">
+    <div class="card-body">
+      <h3 class="mb-2">🎵 Compte artiste</h3>
+      <form onsubmit="handleRegister(event, 'artist')">
+        <div class="form-group">
+          <label class="form-label">Nom de scène *</label>
+          <input type="text" name="stage_name" class="form-control" required placeholder="Votre nom d'artiste">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email *</label>
+          <input type="email" name="email" class="form-control" required placeholder="votre@email.com">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Mot de passe *</label>
+          <input type="password" name="password" class="form-control" required placeholder="Min. 6 caractères" minlength="6">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Ville à La Réunion</label>
+          <input type="text" name="city" class="form-control" placeholder="Ex: Saint-Denis">
+        </div>
+        <div id="artist-error" class="form-error mb-2 hidden"></div>
+        <button type="submit" class="btn btn-primary btn-block">Créer mon profil artiste</button>
+        <button type="button" class="btn btn-outline btn-block mt-1" onclick="backToRoles()">← Retour</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ORGANIZER FORM -->
+  <div class="card hidden" id="organizer-form">
+    <div class="card-body">
+      <h3 class="mb-2">🎪 Compte organisateur</h3>
+      <form onsubmit="handleRegister(event, 'organizer')">
+        <div class="form-group">
+          <label class="form-label">Nom / Structure *</label>
+          <input type="text" name="name" class="form-control" required placeholder="Nom de votre structure ou votre nom">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Type d'organisateur *</label>
+          <select name="type" class="form-control" required>
+            <option value="">Choisir…</option>
+            <option>Bar/Restaurant</option>
+            <option>Salle de concert</option>
+            <option>Mairie/Comité de fête</option>
+            <option>Particulier</option>
+            <option>Autre</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email *</label>
+          <input type="email" name="email" class="form-control" required placeholder="votre@email.com">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Mot de passe *</label>
+          <input type="password" name="password" class="form-control" required placeholder="Min. 6 caractères" minlength="6">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Ville</label>
+          <input type="text" name="city" class="form-control" placeholder="Ex: Saint-Pierre">
+        </div>
+        <div id="org-error" class="form-error mb-2 hidden"></div>
+        <button type="submit" class="btn btn-secondary btn-block">Créer mon compte organisateur</button>
+        <button type="button" class="btn btn-outline btn-block mt-1" onclick="backToRoles()">← Retour</button>
+      </form>
+    </div>
+  </div>
+
+  <p class="text-center mt-2">
+    Déjà un compte ? <a href="/login" style="color:var(--color-accent)">Se connecter</a>
+  </p>
+  <p class="text-center mt-1">
+    <a href="/" style="color:var(--text-muted);font-size:0.85rem">← Retour à l'accueil</a>
+  </p>
+</div>
+
+<script src="/js/api.js"></script>
+<script src="/js/main.js"></script>
+<script>
+function selectRole(role) {
+  document.getElementById('role-step').classList.add('hidden');
+  if (role === 'artist') document.getElementById('artist-form').classList.remove('hidden');
+  else document.getElementById('organizer-form').classList.remove('hidden');
+}
+
+function backToRoles() {
+  document.getElementById('role-step').classList.remove('hidden');
+  document.getElementById('artist-form').classList.add('hidden');
+  document.getElementById('organizer-form').classList.add('hidden');
+}
+
+async function handleRegister(e, role) {
+  e.preventDefault();
+  const form = e.target;
+  const btn = form.querySelector('button[type=submit]');
+  const errEl = document.getElementById(role === 'artist' ? 'artist-error' : 'org-error');
+  errEl.classList.add('hidden');
+  btn.disabled = true;
+
+  const data = { role };
+  new FormData(form).forEach((val, key) => { data[key] = val; });
+
+  try {
+    await API.auth.register(data);
+    if (role === 'artist') window.location.href = '/dashboard/artiste';
+    else window.location.href = '/dashboard/organisateur';
+  } catch (err) {
+    errEl.textContent = err.message;
+    errEl.classList.remove('hidden');
+    btn.disabled = false;
+  }
+}
+
+// Pré-sélectionner le rôle depuis l'URL
+document.addEventListener('DOMContentLoaded', () => {
+  const role = new URLSearchParams(location.search).get('role');
+  if (role === 'artist' || role === 'organizer') selectRole(role);
+
+  // Style hover sur les cards de rôle
+  ['card-artist', 'card-organizer'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('mouseenter', () => el.style.borderColor = 'var(--color-accent)');
+    el.addEventListener('mouseleave', () => el.style.borderColor = 'transparent');
+  });
+});
+</script>
+</body>
+</html>

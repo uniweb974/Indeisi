@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Messages – INDEISI</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .conv-item {
+      padding: 0.9rem 1rem;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.15s;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .conv-item:hover, .conv-item.active { background: rgba(93,40,143,0.2); }
+    .messages-layout { display: grid; grid-template-columns: 1fr; min-height: calc(100vh - 130px); }
+    @media (min-width: 768px) { .messages-layout { grid-template-columns: 300px 1fr; } }
+    .conv-panel { border-right: 1px solid var(--border); }
+    .chat-panel { display: flex; flex-direction: column; }
+    .chat-messages { flex: 1; overflow-y: auto; padding: 1rem; display: flex; flex-direction: column; gap: 0.5rem; min-height: 300px; max-height: 60vh; }
+    .chat-input-area { padding: 1rem; border-top: 1px solid var(--border); display: flex; gap: 0.5rem; }
+    .chat-input-area textarea { flex: 1; resize: none; min-height: 44px; max-height: 120px; }
+  </style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="navbar-inner">
+    <a href="/" class="navbar-logo">INDEISI</a>
+    <div class="navbar-links">
+      <a href="/">Accueil</a>
+      <a href="/artistes">Artistes</a>
+      <a href="/evenements">Événements</a>
+      <a href="/messages" class="active">Messages</a>
+    </div>
+    <div class="navbar-actions" id="nav-auth"></div>
+  </div>
+</nav>
+
+<div id="not-logged" class="hidden" style="text-align:center;padding:4rem 1rem">
+  <div style="font-size:3rem;margin-bottom:1rem">💬</div>
+  <h2 class="mb-2">Messagerie INDEISI</h2>
+  <p class="mb-3">Connectez-vous pour accéder à vos messages.</p>
+  <a href="/login" class="btn btn-primary">Se connecter</a>
+</div>
+
+<div id="messages-app" class="hidden">
+  <div class="messages-layout" style="background:var(--bg-surface);border:0.5px solid var(--border);border-radius:var(--radius);margin:1rem;overflow:hidden">
+    <!-- Conversations -->
+    <div class="conv-panel">
+      <div style="padding:1rem;border-bottom:1px solid var(--border)">
+        <h3>Conversations</h3>
+      </div>
+      <div id="conv-list">
+        <div class="loader"><div class="spinner"></div></div>
+      </div>
+    </div>
+
+    <!-- Chat -->
+    <div class="chat-panel" id="chat-panel" style="display:none">
+      <div style="padding:1rem;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div id="chat-title" style="font-weight:600"></div>
+          <div id="chat-subtitle" class="text-muted" style="font-size:0.82rem"></div>
+        </div>
+        <button onclick="closeChat()" class="btn btn-outline btn-sm" style="display:none" id="close-chat-btn">← Retour</button>
+      </div>
+      <div class="chat-messages" id="chat-messages"></div>
+      <div class="chat-input-area">
+        <textarea id="msg-input" class="form-control" placeholder="Votre message…" rows="1"
+          onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage()}"></textarea>
+        <button class="btn btn-primary" onclick="sendMessage()">Envoyer</button>
+      </div>
+    </div>
+
+    <!-- Empty state -->
+    <div class="chat-panel" id="chat-empty" style="align-items:center;justify-content:center">
+      <div class="empty-state">
+        <div class="empty-icon">💬</div>
+        <p>Sélectionnez une conversation</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<nav class="bottom-nav">
+  <a href="/"><span class="nav-icon">🏠</span>Accueil</a>
+  <a href="/artistes"><span class="nav-icon">🎵</span>Artistes</a>
+  <a href="/evenements"><span class="nav-icon">📅</span>Événements</a>
+  <a href="/messages" class="active"><span class="nav-icon">💬</span>Messages</a>
+</nav>
+
+<script src="/js/api.js"></script>
+<script src="/js/main.js"></script>
+<script>
+let activeBookingId = null;
+let pollInterval = null;
+
+async function init() {
+  await loadUser();
+  if (!APP.user || !['artist','organizer'].includes(APP.user.role)) {
+    document.getElementById('not-logged').classList.remove('hidden');
+    return;
+  }
+  document.getElementById('messages-app').classList.remove('hidden');
+  loadConversations();
+
+  // Ouvrir depuis URL
+  const params = new URLSearchParams(location.search);
+  const bookingId = params.get('booking');
+  if (bookingId) setTimeout(() => openConversation(parseInt(bookingId), '…', ''), 500);
+}
+
+async function loadConversations() {
+  const list = document.getElementById('conv-list');
+  try {
+    const convs = await API.messages.conversations();
+    if (!convs.length) {
+      list.innerHTML = '<div class="empty-state" style="padding:2rem"><p>Aucune conversation</p></div>';
+      return;
+    }
+    const labels = { pending:'En attente', accepted:'Accepté', refused:'Refusé', done:'Terminé' };
+    list.innerHTML = convs.map(c => `
+      <div class="conv-item ${activeBookingId === c.id ? 'active' : ''}" onclick="openConversation(${c.id}, '${escHtml(c.other_name).replace(/'/g,"\\'")}', '${labels[c.status]||c.status}')">
+        <div>
+          <div style="font-weight:500">${escHtml(c.other_name)}</div>
+          <div class="text-muted" style="font-size:0.78rem">${labels[c.status] || c.status}</div>
+        </div>
+        ${c.unread > 0 ? `<span class="badge">${c.unread}</span>` : ''}
+      </div>
+    `).join('');
+  } catch {
+    list.innerHTML = '<p class="text-muted" style="padding:1rem">Erreur de chargement</p>';
+  }
+}
+
+async function openConversation(bookingId, name, status) {
+  activeBookingId = bookingId;
+  document.getElementById('chat-empty').style.display = 'none';
+  document.getElementById('chat-panel').style.display = 'flex';
+  document.getElementById('close-chat-btn').style.display = 'block';
+  document.getElementById('chat-title').textContent = name;
+  document.getElementById('chat-subtitle').textContent = status;
+  document.getElementById('chat-messages').innerHTML = '<div class="loader"><div class="spinner"></div></div>';
+
+  loadConversations();
+  await loadMessages(bookingId);
+
+  clearInterval(pollInterval);
+  pollInterval = setInterval(() => { if (activeBookingId === bookingId) loadMessages(bookingId); }, 5000);
+}
+
+async function loadMessages(bookingId) {
+  const container = document.getElementById('chat-messages');
+  try {
+    const msgs = await API.messages.forBooking(bookingId);
+    const wasAtBottom = container.scrollHeight - container.scrollTop <= container.clientHeight + 50;
+
+    container.innerHTML = msgs.length
+      ? msgs.map(m => {
+          const isMine = m.sender_id === APP.user.id;
+          const time = new Date(m.created_at).toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' });
+          return `<div class="message-item ${isMine ? 'sent' : 'received'}">
+            ${escHtml(m.content)}
+            <div class="message-meta">${time}${m.read && isMine ? ' · Lu' : ''}</div>
+          </div>`;
+        }).join('')
+      : '<div class="empty-state"><p>Aucun message. Envoyez le premier !</p></div>';
+
+    if (wasAtBottom || msgs.length <= 3) container.scrollTop = container.scrollHeight;
+    updateUnreadBadge();
+  } catch {}
+}
+
+async function sendMessage() {
+  if (!activeBookingId) return;
+  const input = document.getElementById('msg-input');
+  const content = input.value.trim();
+  if (!content) return;
+  input.value = '';
+  input.style.height = 'auto';
+  try {
+    await API.messages.send(activeBookingId, content);
+    await loadMessages(activeBookingId);
+  } catch (err) { showToast(err.message, 'error'); input.value = content; }
+}
+
+function closeChat() {
+  activeBookingId = null;
+  clearInterval(pollInterval);
+  document.getElementById('chat-panel').style.display = 'none';
+  document.getElementById('chat-empty').style.display = 'flex';
+}
+
+// Auto-resize textarea
+document.addEventListener('DOMContentLoaded', () => {
+  init();
+  const ta = document.getElementById('msg-input');
+  if (ta) ta.addEventListener('input', () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; });
+});
+</script>
+</body>
+</html>

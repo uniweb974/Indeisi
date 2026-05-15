@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Booking – INDEISI</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="navbar-inner">
+    <a href="/" class="navbar-logo">INDEISI</a>
+    <div class="navbar-links">
+      <a href="/">Accueil</a>
+      <a href="/artistes">Artistes</a>
+      <a href="/evenements">Événements</a>
+      <a href="/booking" class="active">Booking</a>
+      <a href="/messages" style="position:relative">Messages <span class="badge unread-badge hidden" style="position:absolute;top:-4px;right:-8px;font-size:0.6rem"></span></a>
+    </div>
+    <div class="navbar-actions" id="nav-auth"></div>
+  </div>
+</nav>
+
+<div class="container">
+  <div class="page-header">
+    <h1>📋 Demande de booking</h1>
+    <p>Contactez un artiste pour votre prochain événement</p>
+  </div>
+
+  <div id="not-organizer" class="hidden" style="max-width:500px;margin:0 auto;text-align:center;padding:3rem 0">
+    <div style="font-size:3rem;margin-bottom:1rem">📋</div>
+    <h2 class="mb-2">Espace organisateurs</h2>
+    <p class="mb-3">Pour faire une demande de booking, vous devez être connecté en tant qu'organisateur.</p>
+    <a href="/login" class="btn btn-primary btn-block mb-1">Se connecter</a>
+    <a href="/register?role=organizer" class="btn btn-outline btn-block">Créer un compte organisateur</a>
+  </div>
+
+  <div id="booking-form-wrap" class="hidden" style="max-width:640px;margin:0 auto">
+    <div class="card">
+      <div class="card-body">
+        <form onsubmit="submitBooking(event)">
+          <div class="form-group">
+            <label class="form-label">Artiste souhaité *</label>
+            <input type="text" id="artist-search" class="form-control" placeholder="Rechercher un artiste…" oninput="searchArtists()" autocomplete="off">
+            <div id="artist-suggestions" style="position:relative"></div>
+            <input type="hidden" id="artist-id">
+            <div id="artist-selected" class="hidden mt-1" style="background:rgba(93,40,143,0.3);padding:0.5rem 0.75rem;border-radius:6px;display:flex;justify-content:space-between;align-items:center">
+              <span id="artist-selected-name"></span>
+              <button type="button" onclick="clearArtist()" style="background:none;border:none;color:var(--text-muted);font-size:1.1rem">✕</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Date de l'événement</label>
+            <input type="date" id="bk-date" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Lieu</label>
+            <input type="text" id="bk-location" class="form-control" placeholder="Nom de la salle, adresse…">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Budget indicatif</label>
+            <input type="text" id="bk-budget" class="form-control" placeholder="Ex: 500€, À discuter…">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Message *</label>
+            <textarea id="bk-message" class="form-control" rows="5" required
+              placeholder="Décrivez votre événement : type, public attendu, durée souhaitée, besoins techniques…"></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Envoyer la demande de booking</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Mes demandes -->
+    <div class="mt-3">
+      <h2 class="mb-2">Mes demandes envoyées</h2>
+      <div id="my-bookings">
+        <div class="loader"><div class="spinner"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<nav class="bottom-nav">
+  <a href="/"><span class="nav-icon">🏠</span>Accueil</a>
+  <a href="/artistes"><span class="nav-icon">🎵</span>Artistes</a>
+  <a href="/evenements"><span class="nav-icon">📅</span>Événements</a>
+  <a href="/booking" class="active"><span class="nav-icon">📋</span>Booking</a>
+</nav>
+
+<script src="/js/api.js"></script>
+<script src="/js/main.js"></script>
+<script>
+let searchTimer;
+
+async function searchArtists() {
+  const val = document.getElementById('artist-search').value;
+  const box = document.getElementById('artist-suggestions');
+  clearTimeout(searchTimer);
+  if (val.length < 2) { box.innerHTML = ''; return; }
+
+  searchTimer = setTimeout(async () => {
+    try {
+      const { artists } = await API.artists.list({ search: val, limit: 6 });
+      if (!artists.length) { box.innerHTML = ''; return; }
+      box.innerHTML = `<div style="position:absolute;top:4px;left:0;right:0;background:var(--bg-elevated);border:1px solid var(--border);border-radius:8px;z-index:50;overflow:hidden">
+        ${artists.map(a => `<div onclick="selectArtist(${a.id},'${escHtml(a.stage_name).replace(/'/g,"\\'")}',event)"
+          style="padding:0.65rem 1rem;cursor:pointer;display:flex;gap:0.75rem;align-items:center;transition:background 0.15s"
+          onmouseenter="this.style.background='rgba(93,40,143,0.4)'" onmouseleave="this.style.background=''">
+          <div style="flex:1">
+            <div style="font-weight:500">${escHtml(a.stage_name)}</div>
+            <div class="text-muted" style="font-size:0.78rem">${escHtml(a.city || '')} · ${(Array.isArray(a.styles)?a.styles:[]).slice(0,2).join(', ')}</div>
+          </div>
+        </div>`).join('')}
+      </div>`;
+    } catch {}
+  }, 300);
+}
+
+function selectArtist(id, name, e) {
+  e.stopPropagation();
+  document.getElementById('artist-id').value = id;
+  document.getElementById('artist-search').value = '';
+  document.getElementById('artist-suggestions').innerHTML = '';
+  document.getElementById('artist-selected-name').textContent = name;
+  document.getElementById('artist-selected').classList.remove('hidden');
+}
+
+function clearArtist() {
+  document.getElementById('artist-id').value = '';
+  document.getElementById('artist-selected').classList.add('hidden');
+}
+
+document.addEventListener('click', () => { document.getElementById('artist-suggestions').innerHTML = ''; });
+
+async function submitBooking(e) {
+  e.preventDefault();
+  const artistId = document.getElementById('artist-id').value;
+  if (!artistId) { showToast('Veuillez sélectionner un artiste', 'error'); return; }
+  const btn = e.target.querySelector('button[type=submit]');
+  btn.disabled = true;
+  try {
+    await API.bookings.create({
+      artist_id: parseInt(artistId),
+      event_date: document.getElementById('bk-date').value,
+      location: document.getElementById('bk-location').value,
+      budget: document.getElementById('bk-budget').value,
+      message: document.getElementById('bk-message').value
+    });
+    showToast('Demande envoyée avec succès !');
+    e.target.reset();
+    clearArtist();
+    loadMyBookings();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+  btn.disabled = false;
+}
+
+async function loadMyBookings() {
+  const wrap = document.getElementById('my-bookings');
+  try {
+    const bookings = await API.bookings.sent();
+    if (!bookings.length) {
+      wrap.innerHTML = '<div class="empty-state"><p>Aucune demande envoyée</p></div>';
+      return;
+    }
+    wrap.innerHTML = bookings.map(b => {
+      const statusLabels = { pending:'En attente', accepted:'Accepté', refused:'Refusé', done:'Terminé' };
+      const date = b.event_date ? new Date(b.event_date).toLocaleDateString('fr-FR') : 'Date non précisée';
+      return `<div class="card booking-card ${b.status} mb-2">
+        <div class="card-body">
+          <div class="flex justify-between items-center mb-1">
+            <div style="font-weight:500">${escHtml(b.stage_name)}</div>
+            <span class="pill pill-${b.status}">${statusLabels[b.status]}</span>
+          </div>
+          <div class="text-muted" style="font-size:0.82rem">📅 ${date} · 📍 ${escHtml(b.location || 'Non précisé')}</div>
+          <div class="mt-2 flex gap-1">
+            <a href="/messages?booking=${b.id}" class="btn btn-outline btn-sm">💬 Messages</a>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  } catch {
+    wrap.innerHTML = '<p class="text-muted">Erreur de chargement</p>';
+  }
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+  await loadUser();
+  if (APP.user?.role === 'organizer') {
+    document.getElementById('booking-form-wrap').classList.remove('hidden');
+    loadMyBookings();
+  } else {
+    document.getElementById('not-organizer').classList.remove('hidden');
+  }
+
+  // Pré-sélectionner artiste depuis URL
+  const params = new URLSearchParams(location.search);
+  if (params.get('artist')) {
+    try {
+      const a = await API.artists.get(params.get('artist'));
+      selectArtist(a.id, a.stage_name, { stopPropagation: () => {} });
+    } catch {}
+  }
+});
+</script>
+</body>
+</html>

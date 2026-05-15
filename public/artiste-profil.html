@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profil Artiste – INDEISI</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="navbar-inner">
+    <a href="/" class="navbar-logo">INDEISI</a>
+    <div class="navbar-links">
+      <a href="/">Accueil</a>
+      <a href="/artistes">Artistes</a>
+      <a href="/evenements">Événements</a>
+      <a href="/booking">Booking</a>
+      <a href="/messages" style="position:relative">Messages <span class="badge unread-badge hidden" style="position:absolute;top:-4px;right:-8px;font-size:0.6rem"></span></a>
+    </div>
+    <div class="navbar-actions" id="nav-auth"></div>
+  </div>
+</nav>
+
+<div id="loader" class="loader" style="padding:5rem"><div class="spinner"></div></div>
+
+<div id="profile-content" class="hidden">
+  <div style="background:linear-gradient(to bottom, rgba(93,40,143,0.3), transparent);padding:2rem 0 0">
+    <div class="container">
+      <a href="/artistes" class="btn btn-outline btn-sm mb-2">← Retour</a>
+      <div class="profile-hero">
+        <div class="profile-photo" id="profile-photo-wrap">🎵</div>
+        <div style="flex:1">
+          <h1 id="profile-name"></h1>
+          <div class="flex gap-1 items-center mt-1 mb-2" style="flex-wrap:wrap">
+            <span id="profile-city" class="text-muted"></span>
+          </div>
+          <div class="pills" id="profile-styles"></div>
+          <div class="flex gap-2 mt-2" style="color:var(--text-muted);font-size:0.88rem">
+            <span id="profile-plays"></span>
+            <span id="profile-likes"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="container" style="padding-top:2rem;padding-bottom:2rem">
+    <div style="display:grid;gap:2rem" class="profile-layout">
+
+      <div>
+        <!-- BIO -->
+        <div id="bio-section" class="mb-3">
+          <h3 class="mb-1">À propos</h3>
+          <p id="profile-bio" style="white-space:pre-line"></p>
+        </div>
+
+        <!-- SONS -->
+        <div id="sounds-section" class="mb-3">
+          <h3 class="mb-2">🎵 Écouter</h3>
+          <div id="sounds-list"></div>
+        </div>
+
+        <!-- SOCIAL -->
+        <div id="social-section" class="mb-3">
+          <h3 class="mb-2">Réseaux sociaux</h3>
+          <div class="social-links" id="social-links"></div>
+        </div>
+      </div>
+
+      <div>
+        <!-- INFOS PRATIQUES -->
+        <div class="card mb-2">
+          <div class="card-body">
+            <h3 class="mb-2">Infos pratiques</h3>
+            <div id="profile-rate" class="mb-1"></div>
+            <div id="profile-availability"></div>
+          </div>
+        </div>
+
+        <!-- BOOKING -->
+        <div class="card mb-2" style="border-color:var(--color-accent)">
+          <div class="card-body">
+            <h3 class="mb-2">📋 Demander un booking</h3>
+            <p class="text-muted mb-2" style="font-size:0.88rem">Vous êtes organisateur ? Contactez cet artiste directement.</p>
+            <button class="btn btn-primary btn-block" onclick="handleBookingClick()">Demander un booking</button>
+            <button class="btn btn-outline btn-block mt-1" onclick="handleLikeClick()" id="like-btn">🤍 J'adore</button>
+          </div>
+        </div>
+
+        <!-- AGENDA -->
+        <div class="card">
+          <div class="card-body">
+            <h3 class="mb-2">📅 Prochains concerts</h3>
+            <div id="concerts-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- BOOKING MODAL -->
+<div class="modal-overlay hidden" id="booking-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Demande de booking</h3>
+      <button class="modal-close" onclick="closeModal('booking-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="booking-not-logged" class="hidden">
+        <p class="mb-2">Vous devez être connecté en tant qu'organisateur pour faire une demande de booking.</p>
+        <a href="/login" class="btn btn-primary btn-block">Se connecter</a>
+        <a href="/register?role=organizer" class="btn btn-outline btn-block mt-1">Créer un compte organisateur</a>
+      </div>
+      <form id="booking-form" class="hidden" onsubmit="submitBooking(event)">
+        <div class="form-group">
+          <label class="form-label">Date de l'événement</label>
+          <input type="date" id="bk-date" class="form-control">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Lieu</label>
+          <input type="text" id="bk-location" class="form-control" placeholder="Nom de la salle, adresse…">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Budget indicatif</label>
+          <input type="text" id="bk-budget" class="form-control" placeholder="Ex: 500€">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Message</label>
+          <textarea id="bk-message" class="form-control" placeholder="Décrivez votre événement, vos besoins…" rows="4"></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Envoyer la demande</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div id="mini-player">
+  <button class="play-btn" onclick="toggleMiniPlay()">⏸</button>
+  <div class="player-info">
+    <div class="player-title" id="mini-title">–</div>
+    <div class="progress-bar" style="margin-top:4px"><div class="progress-fill" id="mini-progress-fill"></div></div>
+  </div>
+  <button onclick="hideMiniPlayer()" style="background:none;border:none;color:var(--text-muted);font-size:1.2rem;padding:0.25rem">✕</button>
+</div>
+
+<nav class="bottom-nav">
+  <a href="/"><span class="nav-icon">🏠</span>Accueil</a>
+  <a href="/artistes" class="active"><span class="nav-icon">🎵</span>Artistes</a>
+  <a href="/evenements"><span class="nav-icon">📅</span>Événements</a>
+  <a href="/booking"><span class="nav-icon">📋</span>Booking</a>
+</nav>
+
+<script src="/js/api.js"></script>
+<script src="/js/main.js"></script>
+<script>
+const artistId = location.pathname.split('/').pop();
+let artistData = null;
+
+async function loadProfile() {
+  try {
+    artistData = await API.artists.get(artistId);
+    API.artists.play(artistId).catch(() => {});
+    renderProfile(artistData);
+    document.getElementById('loader').classList.add('hidden');
+    document.getElementById('profile-content').classList.remove('hidden');
+  } catch {
+    document.getElementById('loader').innerHTML = '<div class="empty-state"><p>Artiste introuvable</p><a href="/artistes" class="btn btn-outline mt-2">Retour</a></div>';
+  }
+}
+
+function renderProfile(a) {
+  document.title = `${a.stage_name} – INDEISI`;
+
+  const photoWrap = document.getElementById('profile-photo-wrap');
+  if (a.photo_path) {
+    photoWrap.innerHTML = `<img src="${a.photo_path}" alt="${escHtml(a.stage_name)}" style="width:100%;height:100%;object-fit:cover">`;
+  }
+
+  document.getElementById('profile-name').textContent = a.stage_name;
+  document.getElementById('profile-city').textContent = a.city ? `📍 ${a.city}` : '';
+  document.getElementById('profile-plays').textContent = `▶ ${a.play_count || 0} écoutes`;
+  document.getElementById('profile-likes').textContent = `❤ ${a.like_count || 0} likes`;
+
+  const styles = Array.isArray(a.styles) ? a.styles : [];
+  document.getElementById('profile-styles').innerHTML = styles.map(s => `<span class="pill pill-primary">${escHtml(s)}</span>`).join('');
+
+  const bio = document.getElementById('profile-bio');
+  if (a.bio) { bio.textContent = a.bio; } else { document.getElementById('bio-section').classList.add('hidden'); }
+
+  // Sons
+  const soundsList = document.getElementById('sounds-list');
+  if (a.sounds?.length) {
+    soundsList.innerHTML = a.sounds.map(s => renderAudioPlayer(s)).join('');
+  } else {
+    document.getElementById('sounds-section').innerHTML = '';
+  }
+
+  // Sociale
+  const socials = [];
+  if (a.youtube_url) socials.push(`<a href="${escHtml(a.youtube_url)}" target="_blank" rel="noopener" class="social-link">▶ YouTube</a>`);
+  if (a.soundcloud_url) socials.push(`<a href="${escHtml(a.soundcloud_url)}" target="_blank" rel="noopener" class="social-link">☁ SoundCloud</a>`);
+  if (a.instagram_url) socials.push(`<a href="${escHtml(a.instagram_url)}" target="_blank" rel="noopener" class="social-link">📷 Instagram</a>`);
+  if (a.facebook_url) socials.push(`<a href="${escHtml(a.facebook_url)}" target="_blank" rel="noopener" class="social-link">👥 Facebook</a>`);
+
+  if (socials.length) {
+    document.getElementById('social-links').innerHTML = socials.join('');
+  } else {
+    document.getElementById('social-section').classList.add('hidden');
+  }
+
+  // Infos pratiques
+  document.getElementById('profile-rate').innerHTML = a.rate ? `<div><strong>💰 Tarif indicatif</strong><br><span class="text-muted">${escHtml(a.rate)}</span></div>` : '';
+  document.getElementById('profile-availability').innerHTML = a.availability_text ? `<div class="mt-1"><strong>📆 Disponibilités</strong><br><span class="text-muted">${escHtml(a.availability_text)}</span></div>` : '';
+
+  // Concerts
+  const concertsList = document.getElementById('concerts-list');
+  if (a.concerts?.length) {
+    concertsList.innerHTML = a.concerts.map(c => {
+      const d = new Date(c.date).toLocaleDateString('fr-FR', { day:'numeric', month:'long', year:'numeric' });
+      return `<div class="mb-2">
+        <div style="font-weight:500">${escHtml(c.title)}</div>
+        <div class="text-muted" style="font-size:0.82rem">📅 ${d} · 📍 ${escHtml(c.location || c.city || '')}</div>
+      </div>`;
+    }).join('<div class="divider"></div>');
+  } else {
+    concertsList.innerHTML = '<p class="text-muted">Aucun concert prévu</p>';
+  }
+
+  // Like btn
+  const liked = isLiked(a.id);
+  document.getElementById('like-btn').textContent = liked ? '❤️ J\'adore' : '🤍 J\'adore';
+}
+
+function handleBookingClick() {
+  openModal('booking-modal');
+  if (APP.user?.role === 'organizer') {
+    document.getElementById('booking-not-logged').classList.add('hidden');
+    document.getElementById('booking-form').classList.remove('hidden');
+  } else {
+    document.getElementById('booking-not-logged').classList.remove('hidden');
+    document.getElementById('booking-form').classList.add('hidden');
+  }
+}
+
+async function submitBooking(e) {
+  e.preventDefault();
+  const btn = e.target.querySelector('button[type=submit]');
+  btn.disabled = true;
+  try {
+    await API.bookings.create({
+      artist_id: parseInt(artistId),
+      event_date: document.getElementById('bk-date').value,
+      location: document.getElementById('bk-location').value,
+      budget: document.getElementById('bk-budget').value,
+      message: document.getElementById('bk-message').value
+    });
+    closeModal('booking-modal');
+    showToast('Demande de booking envoyée !');
+  } catch (err) {
+    showToast(err.message, 'error');
+    btn.disabled = false;
+  }
+}
+
+function handleLikeClick() {
+  const liked = toggleLike(parseInt(artistId));
+  document.getElementById('like-btn').textContent = liked ? '❤️ J\'adore' : '🤍 J\'adore';
+}
+
+function toggleMiniPlay() {
+  if (APP.currentAudio) {
+    if (APP.currentAudio.paused) { APP.currentAudio.play(); document.querySelector('#mini-player .play-btn').textContent = '⏸'; }
+    else { APP.currentAudio.pause(); document.querySelector('#mini-player .play-btn').textContent = '▶'; }
+  }
+}
+
+// Desktop layout
+const style = document.createElement('style');
+style.textContent = '@media (min-width: 768px) { .profile-layout { grid-template-columns: 1fr 320px; } }';
+document.head.appendChild(style);
+
+document.addEventListener('DOMContentLoaded', loadProfile);
+</script>
+</body>
+</html>

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>INDEISI – La scène indépendante réunionnaise</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<!-- NAVBAR DESKTOP -->
+<nav class="navbar">
+  <div class="navbar-inner">
+    <a href="/" class="navbar-logo">INDEISI</a>
+    <div class="navbar-links">
+      <a href="/">Accueil</a>
+      <a href="/artistes">Artistes</a>
+      <a href="/evenements">Événements</a>
+      <a href="/booking">Booking</a>
+      <a href="/messages" style="position:relative">
+        Messages <span class="badge unread-badge hidden" style="position:absolute;top:-4px;right:-8px;font-size:0.6rem"></span>
+      </a>
+    </div>
+    <div class="navbar-actions" id="nav-auth"></div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-inner">
+    <div class="hero-logo">INDEISI</div>
+    <p class="hero-tagline">La scène indépendante réunionnaise<br>Artistes émergents · Organisateurs · Booking</p>
+    <div class="hero-actions">
+      <a href="/register?role=artist" class="btn btn-primary">🎵 Je suis artiste</a>
+      <a href="/artistes" class="btn btn-secondary">🔍 Trouver un artiste</a>
+    </div>
+  </div>
+</section>
+
+<!-- STATS -->
+<section class="section" style="border-top:1px solid var(--border);border-bottom:1px solid var(--border);background:rgba(93,40,143,0.05)">
+  <div class="container">
+    <div class="stats-grid">
+      <div class="stat-item">
+        <div class="stat-number" id="stat-artists">–</div>
+        <div class="stat-label">Artistes</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-number" id="stat-events">–</div>
+        <div class="stat-label">Événements</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-number" id="stat-plays">–</div>
+        <div class="stat-label">Écoutes</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ARTISTES EN VEDETTE -->
+<section class="section">
+  <div class="container">
+    <div class="section-header">
+      <h2 class="section-title">✨ Artistes récents</h2>
+      <a href="/artistes" class="btn btn-outline btn-sm">Voir tous</a>
+    </div>
+    <div class="artist-grid" id="featured-artists">
+      <div class="loader"><div class="spinner"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ÉVÉNEMENTS -->
+<section class="section" style="background:rgba(0,0,0,0.2)">
+  <div class="container">
+    <div class="section-header">
+      <h2 class="section-title">📅 Prochains événements</h2>
+      <a href="/evenements" class="btn btn-outline btn-sm">Voir tous</a>
+    </div>
+    <div class="grid-3" id="featured-events">
+      <div class="loader"><div class="spinner"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="section" style="text-align:center;background:linear-gradient(135deg,rgba(93,40,143,0.2),rgba(11,187,187,0.1))">
+  <div class="container">
+    <h2 style="margin-bottom:1rem">Rejoins la scène réunionnaise</h2>
+    <p style="margin-bottom:2rem;max-width:500px;margin-left:auto;margin-right:auto">
+      Que tu sois artiste ou organisateur, INDEISI te connecte avec l'écosystème musical de La Réunion.
+    </p>
+    <div class="hero-actions">
+      <a href="/register?role=artist" class="btn btn-primary">Créer mon profil artiste</a>
+      <a href="/register?role=organizer" class="btn btn-secondary">M'inscrire comme organisateur</a>
+    </div>
+  </div>
+</section>
+
+<!-- MINI PLAYER -->
+<div id="mini-player">
+  <button class="play-btn" onclick="toggleMiniPlay()">⏸</button>
+  <div class="player-info">
+    <div class="player-title" id="mini-title">–</div>
+    <div class="progress-bar" style="margin-top:4px"><div class="progress-fill" id="mini-progress-fill"></div></div>
+  </div>
+  <button onclick="hideMiniPlayer()" style="background:none;border:none;color:var(--text-muted);font-size:1.2rem;padding:0.25rem">✕</button>
+</div>
+
+<!-- BOTTOM NAV MOBILE -->
+<nav class="bottom-nav">
+  <a href="/" class="active"><span class="nav-icon">🏠</span>Accueil</a>
+  <a href="/artistes"><span class="nav-icon">🎵</span>Artistes</a>
+  <a href="/evenements"><span class="nav-icon">📅</span>Événements</a>
+  <a href="/booking"><span class="nav-icon">📋</span>Booking</a>
+</nav>
+
+<script src="/js/api.js"></script>
+<script src="/js/main.js"></script>
+<script>
+function toggleMiniPlay() {
+  if (APP.currentAudio) {
+    if (APP.currentAudio.paused) { APP.currentAudio.play(); document.querySelector('#mini-player .play-btn').textContent = '⏸'; }
+    else { APP.currentAudio.pause(); document.querySelector('#mini-player .play-btn').textContent = '▶'; }
+  }
+}
+
+async function loadHome() {
+  // Stats
+  try {
+    const stats = await API.admin.stats();
+    animateCount('stat-artists', stats.artists);
+    animateCount('stat-events', stats.events);
+    animateCount('stat-plays', stats.total_plays);
+  } catch {}
+
+  // Artistes
+  try {
+    const { artists } = await API.artists.list({ limit: 6, sort: 'recent' });
+    const grid = document.getElementById('featured-artists');
+    grid.innerHTML = artists.length
+      ? artists.map(renderArtistCard).join('')
+      : '<p class="empty-state">Aucun artiste pour l\'instant</p>';
+  } catch {
+    document.getElementById('featured-artists').innerHTML = '<p class="empty-state">Erreur de chargement</p>';
+  }
+
+  // Events
+  try {
+    const { events } = await API.events.list({ limit: 3 });
+    const grid = document.getElementById('featured-events');
+    grid.innerHTML = events.length
+      ? events.map(renderEventCard).join('')
+      : '<div class="empty-state"><div class="empty-icon">📅</div><p>Aucun événement à venir</p></div>';
+  } catch {
+    document.getElementById('featured-events').innerHTML = '<p class="empty-state">Erreur de chargement</p>';
+  }
+}
+
+function animateCount(id, target) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  let current = 0;
+  const step = Math.ceil(target / 40);
+  const timer = setInterval(() => {
+    current = Math.min(current + step, target);
+    el.textContent = current;
+    if (current >= target) clearInterval(timer);
+  }, 30);
+}
+
+document.addEventListener('DOMContentLoaded', loadHome);
+</script>
+</body>
+</html>
